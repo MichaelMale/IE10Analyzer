@@ -145,8 +145,8 @@ namespace IE10Analyzer.EDBParser
                 {
                     long longVar = BitConverter.ToInt64(data, 0);
                     DateTime dateTimeVar = new DateTime(1980, 1, 1).AddMilliseconds(longVar);
-                    dateTimeVar.AddHours((Double)Int32.Parse(UTCAddHour));
-                    dateTimeVar.AddMinutes((Double)Int32.Parse(UTCAddMinute));
+                    dateTimeVar = dateTimeVar.AddHours((Double)Int32.Parse(UTCAddHour));
+                    dateTimeVar = dateTimeVar.AddMinutes((Double)Int32.Parse(UTCAddMinute));
                     return dateTimeVar.ToString();
                 }
                 else if (this.type == ColType.TYPE.JET_coltypBinary) //binary

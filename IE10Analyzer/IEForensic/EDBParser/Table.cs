@@ -449,7 +449,7 @@ namespace IE10Analyzer.EDBParser
 						        lvNumber = firstLvNumber;
 					        }else{
 						        if(isCFlags(pageTagFlags)){
-							        lvNumber = (short)((firstLvNumber & 0xFFFFFF00) | this.hexReader.readByteDump(parsingOffset,1)[0]);
+							        lvNumber = (int)((firstLvNumber & 0xFFFFFF00) | this.hexReader.readByteDump(parsingOffset,1)[0]);
 						        }else{
 							        lvNumber = this.hexReader.readIntBigEndian(parsingOffset);
 						        }
@@ -504,7 +504,7 @@ namespace IE10Analyzer.EDBParser
 		
                     int pageDataOffset = (pageNumber+1) * this.pagesize + this.pageHeaderSize;
                     for(int tagNumber = 0; tagNumber < availablePageTag; tagNumber++){
-                        int recordOffset = this.pageHeaderSize + this.getRecordOffset(pageNumber, tagNumber) & (this.pagesize-1);
+                        int recordOffset = this.pageHeaderSize + (this.getRecordOffset(pageNumber, tagNumber) & (this.pagesize-1));
                         short recordSize = (short)(this.getRecordSize(pageNumber, tagNumber) & (this.pagesize-1));
                         memset(bitmap, true, recordOffset, recordSize); //record area
                     }
@@ -545,7 +545,7 @@ namespace IE10Analyzer.EDBParser
 
         public void memset(bool[] array, bool value, int index, int length)
         {
-            for (int i = index; i < length; i++)
+            for (int i = index; i < index + length; i++)
             {
                 array[i] = value;
             }
@@ -590,19 +590,21 @@ namespace IE10Analyzer.EDBParser
                     curRecordSize = maxOffset - curRecordOffset;
                     if (curRecordSize > 1000)
                     {
-                        Byte[] data = hexReader.readByteDump(pageOffset + curRecordOffset + curJumpSize + firstVariableIDOffset, curRecordSize);
-                        int tempSize = curRecordSize;
-                        for(int i=0; i < curRecordSize-6; i+=6){
+                        int dataReadSize = curRecordSize - curJumpSize - firstVariableIDOffset;
+                        if (dataReadSize < 0) dataReadSize = 0;
+                        Byte[] data = hexReader.readByteDump(pageOffset + curRecordOffset + curJumpSize + firstVariableIDOffset, dataReadSize);
+                        int tempSize = dataReadSize;
+                        for(int i=0; i < dataReadSize-6; i+=6){
                             if (data[i] == 0x00 && data[i + 1] == 0x00 && data[i + 2] == 0x00 && data[i + 3] == 0x00 && data[i+4] == 0x00 && data[i + 5] == 0x00)
                             {
                                 tempSize -= 6;
                             }
                         }
-                        for (int i = tempSize; i < curRecordSize -6; i += 6)
+                        for (int i = tempSize; i < dataReadSize -6; i += 6)
                         {
                             if (data[i] == 0x00 && data[i + 1] == 0x00 && data[i + 2] == 0x00 && data[i + 3] == 0x00 && data[i + 4] == 0x00 && data[i + 5] == 0x00)
                             {
-                                curRecordSize = i + +curJumpSize + firstVariableIDOffset + 1;
+                                curRecordSize = i + curJumpSize + firstVariableIDOffset + 1;
                                 break;
                             }
                         }
@@ -659,10 +661,10 @@ namespace IE10Analyzer.EDBParser
                         if (this.pagesize >= 0x4000){
                             pageTagFlags = this.hexReader.readByteDump(parsingOffset+1,1)[0];
                         }else{
-                            if(loopCount == 1){
-                                pageTagFlags = 0x80; //C플래그
-                            }else{
+                            if(j == 0){
                                 pageTagFlags = 0x00;
+                            }else{
+                                pageTagFlags = 0x80; //C flag
                             }
                         }
 
